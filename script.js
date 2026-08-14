@@ -10,6 +10,7 @@
     "Shared room": "#ff6b8b",
   };
   const DEFAULT_COLOR = "#8b96ad";
+  const API_BASE_URL = "https://nyc-house-prediction.onrender.com";
 
   // Rough bounding box for the NYC Airbnb dataset — used only to place
   // the dot on the schematic minimap, not for anything sent to the API.
@@ -286,8 +287,8 @@
       return;
     }
 
-    const base = (apiBaseInput.value || "").trim().replace(/\/+$/, "");
-    const url = base ? `${base}/predict` : "/predict";
+    const base = (apiBaseInput.value || "").trim().replace(/\/+$/, "") || API_BASE_URL;
+    const url = `${base}/predict`;
 
     scanBtn.disabled = true;
     scanBtn.classList.add("scanning");
