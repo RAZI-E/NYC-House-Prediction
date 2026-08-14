@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nightstay — Room-Type Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="grid-overlay" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◈</span>
+      <div class="brand-text">
+        <h1>Nightstay</h1>
+        <p>room-type scanner</p>
+      </div>
+    </div>
+    <div class="status" id="apiStatus">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusLabel">console idle</span>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <!-- INTAKE CONSOLE -->
+    <section class="panel intake" aria-labelledby="intakeTitle">
+      <div class="panel-head">
+        <h2 id="intakeTitle">Intake console</h2>
+        <span class="panel-index">01</span>
+      </div>
+
+      <form id="predictForm" novalidate>
+
+        <fieldset class="field-group">
+          <legend>Location</legend>
+
+          <div class="field-row two-up">
+            <div class="field">
+              <label for="latitude">Latitude</label>
+              <input type="number" id="latitude" name="latitude" step="0.000001" min="-90" max="90" placeholder="40.712800" required />
+            </div>
+            <div class="field">
+              <label for="longitude">Longitude</label>
+              <input type="number" id="longitude" name="longitude" step="0.000001" min="-180" max="180" placeholder="-73.994100" required />
+            </div>
+          </div>
+
+          <div class="field-row two-up">
+            <div class="field">
+              <label for="neighbourhood_group">Borough</label>
+              <select id="neighbourhood_group" name="neighbourhood_group" required>
+                <option value="" disabled selected>Select borough</option>
+                <option>Manhattan</option>
+                <option>Brooklyn</option>
+                <option>Queens</option>
+                <option>Bronx</option>
+                <option>Staten Island</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="neighbourhood">Neighbourhood</label>
+              <input list="neighbourhoodList" id="neighbourhood" name="neighbourhood" placeholder="Williamsburg" required autocomplete="off" />
+              <datalist id="neighbourhoodList">
+                <option value="Williamsburg"></option>
+                <option value="Bedford-Stuyvesant"></option>
+                <option value="Harlem"></option>
+                <option value="Bushwick"></option>
+                <option value="Astoria"></option>
+                <option value="Upper West Side"></option>
+                <option value="Hell's Kitchen"></option>
+                <option value="East Village"></option>
+                <option value="Financial District"></option>
+                <option value="Long Island City"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="minimap" id="minimap" role="img" aria-label="Approximate position within New York City">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="minimap-grid">
+              <line x1="0" y1="25" x2="100" y2="25" />
+              <line x1="0" y1="50" x2="100" y2="50" />
+              <line x1="0" y1="75" x2="100" y2="75" />
+              <line x1="25" y1="0" x2="25" y2="100" />
+              <line x1="50" y1="0" x2="50" y2="100" />
+              <line x1="75" y1="0" x2="75" y2="100" />
+            </svg>
+            <div class="minimap-dot" id="minimapDot"></div>
+            <span class="minimap-label">NYC bounding grid</span>
+          </div>
+        </fieldset>
+
+        <fieldset class="field-group">
+          <legend>Listing stats</legend>
+
+          <div class="field-row two-up">
+            <div class="field">
+              <label for="price">Price / night (USD)</label>
+              <input type="number" id="price" name="price" min="1" step="1" placeholder="120" required />
+            </div>
+            <div class="field">
+              <label for="minimum_nights">Minimum nights</label>
+              <input type="number" id="minimum_nights" name="minimum_nights" min="1" max="365" step="1" placeholder="2" required />
+            </div>
+          </div>
+
+          <div class="field-row two-up">
+            <div class="field">
+              <label for="number_of_reviews">Total reviews</label>
+              <input type="number" id="number_of_reviews" name="number_of_reviews" min="0" step="1" placeholder="34" required />
+            </div>
+            <div class="field">
+              <label for="reviews_per_month">Reviews / month</label>
+              <input type="number" id="reviews_per_month" name="reviews_per_month" min="0" step="0.01" placeholder="1.2" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="availability_365">Availability (days / 365)</label>
+            <input type="range" id="availability_365" name="availability_365" min="0" max="365" step="1" value="180" required />
+            <div class="range-readout"><span id="availabilityValue">180</span> days available</div>
+          </div>
+        </fieldset>
+
+        <fieldset class="field-group">
+          <legend>Host stats</legend>
+          <div class="field">
+            <label for="calculated_host_listings_count">Host's total listings</label>
+            <input type="number" id="calculated_host_listings_count" name="calculated_host_listings_count" min="0" step="1" placeholder="3" required />
+          </div>
+        </fieldset>
+
+        <div class="field endpoint-field">
+          <label for="apiBase">API base URL</label>
+          <input type="text" id="apiBase" name="apiBase" placeholder="http://127.0.0.1:8000" value="http://127.0.0.1:8000" autocomplete="off" />
+        </div>
+
+        <button type="submit" class="scan-btn" id="scanBtn">
+          <span class="scan-btn-label">Run scan</span>
+          <span class="scan-btn-glyph">▸</span>
+        </button>
+
+        <p class="form-error" id="formError" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- SCAN DISPLAY -->
+    <section class="panel display" aria-labelledby="displayTitle">
+      <div class="panel-head">
+        <h2 id="displayTitle">Scan display</h2>
+        <span class="panel-index">02</span>
+      </div>
+
+      <div class="skyline-wrap" id="skylineWrap">
+        <svg class="skyline" id="skylineSvg" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
+          <!-- buildings injected by JS -->
+        </svg>
+        <div class="scanline" id="scanline"></div>
+        <div class="skyline-caption" id="skylineCaption">awaiting input</div>
+      </div>
+
+      <div class="result" id="result" aria-live="polite">
+        <div class="result-empty" id="resultEmpty">
+          <p>No scan yet.</p>
+          <p class="dim">Fill in the intake console and run a scan to classify this listing's room type.</p>
+        </div>
+
+        <div class="result-full" id="resultFull" hidden>
+          <div class="result-badge" id="resultBadge">
+            <span class="result-badge-label">predicted room type</span>
+            <span class="result-badge-value" id="resultValue">—</span>
+          </div>
+
+          <div class="meters" id="meters"></div>
+
+          <button type="button" class="raw-toggle" id="rawToggle" aria-expanded="false">
+            <span>view raw response</span>
+            <span class="raw-toggle-glyph">▾</span>
+          </button>
+          <pre class="raw-json" id="rawJson" hidden></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>random forest · scikit-learn pipeline</span>
+    <span class="footer-dot">·</span>
+    <span>predictions are estimates, not guarantees</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
